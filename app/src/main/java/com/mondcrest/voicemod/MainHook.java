@@ -1,5 +1,6 @@
 package com.mondcrest.voicemod;
 
+import android.app.AndroidAppHelper; // provided by the Xposed API jar
 import android.content.Context;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
@@ -16,7 +17,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-import de.robv.android.xposed.AndroidAppHelper;
 import de.robv.android.xposed.IXposedHookLoadPackage;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XC_MethodReplacement;
