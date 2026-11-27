@@ -1,76 +1,56 @@
-# TikTok Voice Mod (LSPosed module)
+# Voice Mod (LSPosed module)
 
-Pitch-shifts your mic audio inside TikTok's own process, before TikTok
-encodes/sends it to the live stream. No second phone, no cable, no PC.
+Changes your mic audio inside TikTok and WhatsApp, before the app records or
+streams it. Effects: pitch (-12 to +12 semitones, 0.5 steps), robot, volume,
+plus presets.
 
-## Requires
+## Download
 
-- Rooted Samsung phone with **Magisk**.
-- **LSPosed** module (via Magisk) installed and working.
-- This is NOT a normal APK you sideload and run — it's an Xposed module
-  that LSPosed injects into TikTok's process.
+Latest APK: https://github.com/automations-mondcrest/tiktok-live-voicemod/releases/latest
+(`app-debug.apk`). Every push to `main` builds a new release.
 
-## Build
+## Test on any phone (no root)
 
-1. Open this folder in Android Studio.
-2. Build > Build Bundle(s)/APK(s) > Build APK(s).
-3. Install the APK on the phone (`adb install app-debug.apk` or copy + tap it).
+1. Install the APK and open Voice Mod.
+2. Put on headphones and tap **Start live preview**. You hear yourself with the
+   effect in real time, so you can tune the sliders by ear.
+3. Or tap **Record 4 s and play back**.
 
-## Enable
+## Use in TikTok / WhatsApp (needs root)
 
-1. Open **LSPosed Manager** > Modules.
-2. Enable "Voice Mod (Xposed)".
-3. Tap it, scope it to TikTok only (`com.ss.android.ugc.trill` or
-   `com.zhiliaoapp.musically` — whichever your TikTok build uses).
-4. Reboot, or at minimum force-stop TikTok from Settings > Apps so the
-   hook attaches on next launch.
+The status card at the top tells you which step you're on.
 
-## Test (no root needed)
+1. Root the phone with **Magisk** and install **LSPosed**.
+2. In LSPosed > Modules, enable **Voice Mod**. In its scope, tick Voice Mod,
+   TikTok and WhatsApp.
+3. Reboot.
+4. Open Voice Mod once: the status card should say **Hook active**.
+5. Open TikTok or WhatsApp and start recording. A "Voice Mod active" message
+   appears the first time your audio is changed. No message means that
+   feature records audio in a way the hook can't reach (see below).
 
-1. Install the APK from Releases and open "Voice Mod".
-2. Set the slider, tap **Test voice**, allow mic access, speak for 3 seconds.
-3. It plays your voice back with the effect. This tests the effect only,
-   not the TikTok/WhatsApp hook.
+Slider changes reach the other apps within about 1 second.
 
-## Apps
+## What works
 
-Hooked apps: TikTok (`com.ss.android.ugc.trill`, `com.zhiliaoapp.musically`),
-WhatsApp (`com.whatsapp`) and WhatsApp Business (`com.whatsapp.w4b`).
-Tick the ones you want in the module's LSPosed scope.
+The hook changes every Java `AudioRecord.read()` call (byte[], short[],
+float[] and ByteBuffer, mono or stereo).
 
-- WhatsApp voice notes: likely to work (they record through Java `AudioRecord`).
-- WhatsApp calls: likely NOT to work. Calls capture audio in native WebRTC
-  code, which this Java hook cannot see.
+| Feature | Expected |
+|---|---|
+| TikTok videos and Live | Likely. Depends on the TikTok version |
+| WhatsApp voice notes | Likely |
+| WhatsApp calls | Unlikely. Calls capture audio in native code |
 
-## Use
+Apps that capture audio in native code (AAudio / OpenSL ES) bypass this hook.
+Covering that needs a native hook, which is a separate build.
 
-1. Open the "Voice Mod" app icon (the module's own settings screen).
-2. Drag the slider: 0.5x = deep voice, 1.0x = off, 2.0x = high/squeaky.
-3. Open TikTok, go live. Changes to the slider apply within ~1.5s —
-   you can adjust it mid-stream from the recent-apps switcher.
+## Debug
 
-## How it works
+LSPosed > Logs shows `voicemod:` lines: which app was hooked and whether it
+could read the settings.
 
-- `MainHook.java` hooks `AudioRecord.read()` inside TikTok's process via
-  LSPosed/Xposed.
-- `PitchShifter.java` runs a simple grain-resample pitch shift on the PCM
-  buffer in place, in both directions (`short[]` and `byte[]` overloads).
-- The slider writes to a SharedPreferences file; the hook reads it via
-  `XSharedPreferences`, which LSPosed grants cross-process read access to
-  because of the `xposedsharedprefs` manifest flag — no root-only file
-  tricks needed for that part.
+## Risks
 
-## Known limits
-
-- shortcut: pitch algorithm is a basic linear-interpolation grain shifter,
-  not studio-quality PSOLA. Upgrade to a real pitch library (e.g. port
-  SoundTouch) if the robotic/warble artifacts bother you.
-- If TikTok captures audio via a native (C++) path instead of Java
-  `AudioRecord`, this hook won't see it — some TikTok builds do this for
-  live specifically. If voice doesn't change in a live test, that's the
-  likely reason; would need a native `libc`/OpenSL hook instead, which is
-  a different and harder build.
-- TikTok updates can change internals and break the hook — expect to
-  re-check after app updates.
-- Rooting + Xposed trips Samsung Knox permanently and can break Samsung
-  Pay / banking apps. TikTok may also flag modified clients.
+Rooting wipes most phones and trips Samsung Knox permanently (Samsung Pay and
+some banking apps stop working). TikTok and WhatsApp may flag modified clients.
