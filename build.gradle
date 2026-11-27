@@ -3,5 +3,9 @@ buildscript {
     dependencies { classpath 'com.android.tools.build:gradle:8.1.0' }
 }
 allprojects {
-    repositories { google(); mavenCentral() }
+    repositories {
+        google()
+        mavenCentral()
+        maven { url 'https://api.xposed.info/' } // de.robv.android.xposed:api is not on Maven Central
+    }
 }
