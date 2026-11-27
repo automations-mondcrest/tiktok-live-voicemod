@@ -18,7 +18,9 @@ public class MainHook implements IXposedHookLoadPackage {
 
     private static final String[] TARGET_PACKAGES = {
             "com.ss.android.ugc.trill",   // TikTok (most regions)
-            "com.zhiliaoapp.musically"    // TikTok (some regions / legacy id)
+            "com.zhiliaoapp.musically",   // TikTok (some regions / legacy id)
+            "com.whatsapp",               // WhatsApp
+            "com.whatsapp.w4b"            // WhatsApp Business
     };
 
     private static final long PREF_RELOAD_MS = 1500;

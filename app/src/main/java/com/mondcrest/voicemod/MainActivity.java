@@ -51,10 +51,73 @@ public class MainActivity extends Activity {
         });
         root.addView(bar);
 
+        // Test: works without root. Records 3 s, plays it back with the current pitch.
+        android.widget.Button test = new android.widget.Button(this);
+        test.setText("Test voice (record 3s, then play back)");
+        test.setOnClickListener(v -> {
+            if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 1);
+                return;
+            }
+            test.setEnabled(false);
+            test.setText("Recording... speak now");
+            float factor = prefs.getFloat("pitch_factor", 1.0f);
+            new Thread(() -> {
+                runTest(factor);
+                runOnUiThread(() -> {
+                    test.setEnabled(true);
+                    test.setText("Test voice (record 3s, then play back)");
+                });
+            }).start();
+        });
+        root.addView(test);
+
         TextView note = new TextView(this);
         note.setText("Changes apply within ~1.5s. Force-stop TikTok once after enabling this module in LSPosed for the hook to attach.");
         root.addView(note);
 
         setContentView(root);
+    }
+
+    /** Record 3 s mono 16-bit, pitch-shift with the same code the hook uses, play back. */
+    private void runTest(float factor) {
+        final int rate = 44100;
+        int minBuf = android.media.AudioRecord.getMinBufferSize(rate,
+                android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT);
+        short[] audio = new short[rate * 3];
+        android.media.AudioRecord rec = new android.media.AudioRecord(
+                android.media.MediaRecorder.AudioSource.MIC, rate,
+                android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT,
+                Math.max(minBuf, 4096));
+        rec.startRecording();
+        int got = 0;
+        while (got < audio.length) {
+            int n = rec.read(audio, got, Math.min(2048, audio.length - got));
+            if (n <= 0) break;
+            got += n;
+        }
+        rec.stop();
+        rec.release();
+
+        PitchShifter ps = new PitchShifter();
+        ps.setFactor(factor);
+        // Process in read-sized blocks, like the hook sees them.
+        for (int off = 0; off < got; off += 2048) {
+            int len = Math.min(2048, got - off);
+            short[] block = new short[len];
+            System.arraycopy(audio, off, block, 0, len);
+            ps.process(block, len);
+            System.arraycopy(block, 0, audio, off, len);
+        }
+
+        android.media.AudioTrack track = new android.media.AudioTrack(
+                android.media.AudioManager.STREAM_MUSIC, rate,
+                android.media.AudioFormat.CHANNEL_OUT_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT,
+                got * 2, android.media.AudioTrack.MODE_STATIC);
+        track.write(audio, 0, got);
+        track.play();
+        try { Thread.sleep(got * 1000L / rate + 200); } catch (InterruptedException ignored) {}
+        track.release();
     }
 }

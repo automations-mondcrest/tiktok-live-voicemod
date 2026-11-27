@@ -25,6 +25,23 @@ encodes/sends it to the live stream. No second phone, no cable, no PC.
 4. Reboot, or at minimum force-stop TikTok from Settings > Apps so the
    hook attaches on next launch.
 
+## Test (no root needed)
+
+1. Install the APK from Releases and open "Voice Mod".
+2. Set the slider, tap **Test voice**, allow mic access, speak for 3 seconds.
+3. It plays your voice back with the effect. This tests the effect only,
+   not the TikTok/WhatsApp hook.
+
+## Apps
+
+Hooked apps: TikTok (`com.ss.android.ugc.trill`, `com.zhiliaoapp.musically`),
+WhatsApp (`com.whatsapp`) and WhatsApp Business (`com.whatsapp.w4b`).
+Tick the ones you want in the module's LSPosed scope.
+
+- WhatsApp voice notes: likely to work (they record through Java `AudioRecord`).
+- WhatsApp calls: likely NOT to work. Calls capture audio in native WebRTC
+  code, which this Java hook cannot see.
+
 ## Use
 
 1. Open the "Voice Mod" app icon (the module's own settings screen).
